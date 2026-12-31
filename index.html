@@ -53,11 +53,12 @@ dialog{width:min(500px,calc(100% - 24px));max-height:calc(100% - 24px);border:0;
 dialog::backdrop{background:rgba(29,26,22,.6)}dialog>*+*{margin-top:14px}
 .drop{border:2px dashed #857a5c;border-radius:10px;background:#fff6d6;padding:26px 16px;text-align:center}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f .w{grid-column:1/-1}
+.ln{flex:none;height:24px}.chip.ln{--g:16px;position:relative;z-index:1;pointer-events:none;width:calc(var(--n)*100% + (var(--n) - 1)*var(--g));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln.do{background:#cde5e0;border-color:#0b5f63}.ln.fromp{border-radius:0 5px 5px 0}.ln.ton{border-radius:5px 0 0 5px}.ln.fromp.ton{border-radius:0}
 [hidden]{display:none!important}.ck{display:flex;gap:8px;align-items:center;min-height:44px}.ck input{flex:none;width:22px;height:22px;margin:0;accent-color:#0b5f63}input:disabled{opacity:.45}
 .wx{background:#fff;border-radius:10px;padding:14px 16px;margin-top:14px}.wx strong{display:block;font:400 34px/1.2 'Do Hyeon','Malgun Gothic',sans-serif}.wx p{font-size:14px}.wx button{margin-top:8px;width:100%}
 img{max-width:100%;display:block;border-radius:10px}
 [data-off] h1,[data-off] .sum,[data-off] .air strong{font-weight:700}
-@media(max-width:640px){header>div{position:relative}header svg{position:absolute;top:14px;right:0;width:104px}header h1,header h1+p{padding-right:112px}header button{padding:0 13px}.w1{display:none}.s{display:inline}.chip{padding:1px 0;text-align:center}.c{padding:4px 2px;min-height:70px}}
+@media(max-width:640px){header>div{position:relative}header svg{position:absolute;top:14px;right:0;width:104px}header h1,header h1+p{padding-right:112px}header button{padding:0 13px}.w1{display:none}.s{display:inline}.chip{padding:1px 0;text-align:center}.c{padding:4px 2px;min-height:70px}.chip.ln{--g:8px;padding:2px 4px;text-align:left}}
 </style></head><body><div id="app"></div>
 <script type="application/json" id="state">{"title":"내 여행","events":[],"todos":[]}</script>
 <script id="code">
@@ -240,11 +241,19 @@ function dayPanel(){
  weather()+(L.length?L.map(e=>'<div class="it"><b>'+when(e,ui.day)+'</b><div><b>'+esc(e.title)+'</b><small>'+[e.code,e.guess&&'시간은 예상이에요. 항공권으로 확인하세요',e.note,nth(e,ui.day)&&kr(e.date).slice(0,-4)+' ~ '+kr(last(e)).slice(0,-4)+', '+nth(e,ui.day)+'째',e.kind==='stay'&&e.endDate&&D(e.endDate).getMonth()+1+'월 '+D(e.endDate).getDate()+'일 체크아웃',e.booked===false&&'예약 전'].filter(Boolean).map(esc).join(' · ')+'</small></div>'+(own?'<button class="l" data-a="edit" data-i="'+e.id+'" aria-label="'+esc(e.title)+' 고치기">고치기</button>':'')+'</div>').join(''):'<p style="margin-top:12px">아직 일정이 없어요.</p>')+
  (own?'<form data-f="quick" class="row" style="margin-top:16px"><label style="flex:0 0 130px">시간<input id="q-time" type="time"></label><label style="flex:1 1 140px">이날 할 일<input id="q-title" required maxlength="60" placeholder="예: 판다 기지"></label><label class="ck" style="flex:0 0 120px"><input id="q-all" type="checkbox">하루 종일</label><label style="flex:1 1 150px">끝나는 날 (여러 날이면)<input id="q-end" type="date" min="'+ui.day+'"></label><button class="k" style="flex:1 1 130px">일정 추가</button><button type="button" data-a="new" style="flex:1 1 130px">숙소, 교통 추가</button></form>':'')+'</section>';
 }
+// 여러 날 일정은 같은 높이의 줄을 받아 한 막대로 이어진다. 주나 달이 바뀌면 새 막대로 다시 시작한다
+function lanes(){const m=new Map(),end=[];for(const e of S.events.filter(e=>last(e)>e.date).sort((a,b)=>a.date.localeCompare(b.date)||last(b).localeCompare(last(a)))){let i=end.findIndex(x=>x<e.date);if(i<0)i=end.length;end[i]=last(e);m.set(e,i)}return m}
+function strips(Z,L,k,col,rest){
+ const B=L.filter(e=>Z.has(e)),top=Math.max(-1,...B.map(e=>Z.get(e)));let o='';
+ for(let i=0;i<=top;i++){const e=B.find(e=>Z.get(e)===i);if(!e||(k!==e.date&&col&&!k.endsWith('-01'))){o+='<span class="ln"></span>';continue}
+  const all=diff(k,last(e))+1,n=Math.min(all,7-col,rest);o+='<span class="chip ln '+(e.booked===false?'no':e.kind)+(k!==e.date?' fromp':'')+(n<all?' ton':'')+'" style="--n:'+n+'">'+esc(e.title)+'</span>'}
+ return o;
+}
 function calendar(){
  const [y,m]=ui.month.split('-').map(Number),st=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();let c='';
- for(let i=0;i<st;i++)c+='<span></span>';
+ const Z=lanes();for(let i=0;i<st;i++)c+='<span></span>';
  for(let d=1;d<=n;d++){const k=ui.month+'-'+p2(d),L=on(k);
-  c+='<button class="c'+(L.length?' has':'')+'" data-a="day" data-i="'+k+'" aria-pressed="'+(k===ui.day)+'" aria-label="'+kr(k)+', 일정 '+L.length+'개"><span'+((st+d)%7===1?' class="sun"':'')+'>'+d+'</span>'+L.map(e=>'<span class="chip '+(e.booked===false?'no':mv(e)?'mv':e.kind)+'"><span class="w1">'+esc(e.title.replace(' 비행기',''))+(nth(e,k)?' '+nth(e,k):'')+'</span><span class="s">'+esc({intl:'비행기',dom:'비행기',train:'기차',stay:'숙소'}[e.kind]||e.title.slice(0,3))+'</span></span>').join('')+(spent(k).length?'<span class="mo">'+WS(sum(spent(k)))+'</span>':'')+'</button>'}
+  c+='<button class="c'+(L.length?' has':'')+'" data-a="day" data-i="'+k+'" aria-pressed="'+(k===ui.day)+'" aria-label="'+kr(k)+', 일정 '+L.length+'개"><span'+((st+d)%7===1?' class="sun"':'')+'>'+d+'</span>'+strips(Z,L,k,(st+d-1)%7,n-d+1)+L.filter(e=>!Z.has(e)).map(e=>'<span class="chip '+(e.booked===false?'no':mv(e)?'mv':e.kind)+'"><span class="w1">'+esc(e.title.replace(' 비행기',''))+'</span><span class="s">'+esc({intl:'비행기',dom:'비행기',train:'기차',stay:'숙소'}[e.kind]||e.title.slice(0,3))+'</span></span>').join('')+(spent(k).length?'<span class="mo">'+WS(sum(spent(k)))+'</span>':'')+'</button>'}
  return '<section class="cal"><div class="row sp" style="align-items:center;margin-bottom:10px"><h2>'+y+'년 '+m+'월</h2><div class="row"><button data-a="mon" data-i="-1">이전 달</button><button data-a="mon" data-i="1">다음 달</button></div></div><div class="g">'+[...WD].map((w,i)=>'<b'+(i?'':' class="sun"')+'>'+w+'</b>').join('')+c+'</div><p style="margin-top:8px"><small>점선은 아직 예약하지 않은 것이에요.</small></p></section>';
 }
 const row=(t,yes,no,a)=>'<label class="td"><input type="checkbox" data-c="'+a+'" data-i="'+t.id+'"'+(t.done?' checked':'')+(own?'':' disabled')+'><div>'+esc(t.title)+'<small>'+esc(t.sub)+'</small></div><b'+(t.done?'':' class="red"')+'>'+(t.done?yes:no)+'</b>'+(own&&a==='todo'?'<button class="l" data-a="deltodo" data-i="'+t.id+'" aria-label="'+esc(t.title)+' 삭제">삭제</button>':'')+'</label>';
